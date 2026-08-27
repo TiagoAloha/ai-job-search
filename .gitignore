@@ -98,6 +98,11 @@ reports/
 upskill/*.md
 **/upskill/report-*.md
 
+# Company career-page scraper state (personal - which companies the user is
+# targeting, resolved ATS tokens, bespoke-site recipes). Whole directory,
+# same pattern as gmail_sync/.
+company_scraper/
+
 # Company research cache (/apply Step 3, /interview Step 2 - personal search
 # history). Referenced from commands, not a skill, so it resolves against the
 # repo root normally - a plain rooted pattern is correct here, unlike the
