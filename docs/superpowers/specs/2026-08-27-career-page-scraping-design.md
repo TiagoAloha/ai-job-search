@@ -29,12 +29,13 @@ Two new commands, entirely inside the user's fork, following the repo's existing
 └── workday-ats/
 .claude/skills/company-scraper/    # /scrape-companies orchestration logic (SKILL.md + steps)
 .claude/commands/
-├── scrape-companies.md
-└── add-company.md
+└── add-company.md                 # /add-company generator (parallel to /add-portal)
 company_scraper/
 ├── companies.json                 # resolved company list (gitignored, personal data)
 └── recipes/                       # bespoke WebFetch recipes for non-ATS companies
 ```
+
+`/scrape-companies` has **no command file** — same as `/scrape` today, which is implemented purely as the `job-scraper` skill's `SKILL.md` description triggering on the phrase, with no file under `.claude/commands/`. `company-scraper`'s `SKILL.md` description triggers on "/scrape-companies" the same way. `/add-company`, like `/add-portal`, *is* a one-shot generator command, so it does get a `.claude/commands/add-company.md` file.
 
 ### Why adapters live outside `.agents/skills/`
 
