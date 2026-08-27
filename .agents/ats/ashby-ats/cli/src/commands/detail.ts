@@ -1,4 +1,4 @@
-import { boardUrl, fetchJSON, toPosting, writeError, type AshbyBoard } from "../helpers.js"
+import { boardUrl, decodeHtmlEntities, fetchJSON, toPosting, writeError, type AshbyBoard } from "../helpers.js"
 
 export interface DetailOpts {
   id: string
@@ -19,7 +19,7 @@ export async function runDetail(opts: DetailOpts): Promise<number> {
     }
     const posting = toPosting(job, opts.companyName)
     const description = job.descriptionHtml
-      ? job.descriptionHtml.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()
+      ? decodeHtmlEntities(job.descriptionHtml).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()
       : null
 
     if (opts.format === "plain") {

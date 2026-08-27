@@ -45,3 +45,4 @@ Returns one job object in the same shape as an item in `jobs[]` above.
   `YYYY-MM-DD`.
 - A `board_token` with zero postings returns `{"jobs": [], "meta": {"total": 0}}`,
   not a 404 — treat an empty array as a valid, successful result.
+- Real API responses return `content` with HTML-entity-escaped tags (`&lt;p&gt;` rather than `<p>`), confirmed live against a real board — `detail.ts` decodes entities before stripping tags to handle this.

@@ -1,4 +1,4 @@
-import { fetchJSON, jobUrl, toPosting, writeError, type GreenhouseJob } from "../helpers.js"
+import { decodeHtmlEntities, fetchJSON, jobUrl, toPosting, writeError, type GreenhouseJob } from "../helpers.js"
 
 export interface DetailOpts {
   id: string
@@ -16,7 +16,7 @@ export async function runDetail(opts: DetailOpts): Promise<number> {
     }
     const posting = toPosting(job, opts.companyName)
     const description = job.content
-      ? job.content.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()
+      ? decodeHtmlEntities(job.content).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()
       : null
 
     if (opts.format === "plain") {

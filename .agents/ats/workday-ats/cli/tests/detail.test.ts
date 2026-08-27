@@ -38,6 +38,25 @@ describe("runDetail", () => {
     expect(JSON.parse(out.text).description).toBe("Build things .");
   });
 
+  test("decodes HTML-escaped entities before stripping tags (defensive for Workday API)", async () => {
+    globalThis.fetch = (async () =>
+      new Response(
+        JSON.stringify({
+          title: "Engineer",
+          externalPath: "/job/Remote/Engineer_R-1",
+          locationsText: "Remote",
+          postedOn: "Posted Today",
+          bulletFields: ["R-1"],
+          jobDescription: "&lt;p&gt;Build &lt;b&gt;things&lt;/b&gt;.&lt;/p&gt;",
+        }),
+        { status: 200 },
+      )) as typeof fetch;
+    const out = captureStdout();
+    const code = await runDetail({ id: "/job/Remote/Engineer_R-1", tenant: "acme.wd5", site: "External", companyName: "Acme Corp", format: "json" });
+    expect(code).toBe(0);
+    expect(JSON.parse(out.text).description).toBe("Build things .");
+  });
+
   test("an id that doesn't start with / exits 1 with BAD_ID (requisition codes aren't fetchable directly)", async () => {
     const code = await runDetail({ id: "R-12345", tenant: "acme.wd5", site: "External", companyName: "Acme Corp", format: "json" });
     expect(code).toBe(1);

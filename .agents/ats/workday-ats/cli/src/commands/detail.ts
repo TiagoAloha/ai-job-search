@@ -1,4 +1,4 @@
-import { fetchJSON, jobDetailUrl, toPosting, writeError, type WorkdayJobPosting } from "../helpers.js"
+import { decodeHtmlEntities, fetchJSON, jobDetailUrl, toPosting, writeError, type WorkdayJobPosting } from "../helpers.js"
 
 export interface DetailOpts {
   id: string
@@ -35,7 +35,7 @@ export async function runDetail(opts: DetailOpts): Promise<number> {
     }
     const posting = toPosting(job, opts.tenant, opts.site, opts.companyName)
     const description = job.jobDescription
-      ? job.jobDescription.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()
+      ? decodeHtmlEntities(job.jobDescription).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()
       : null
 
     if (opts.format === "plain") {

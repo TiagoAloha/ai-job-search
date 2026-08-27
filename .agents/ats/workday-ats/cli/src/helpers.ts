@@ -3,6 +3,27 @@
 // site identification rules, and the documented quirks (no absolute date,
 // no plain numeric id).
 
+function numericEntity(cp: number): string {
+  return cp >= 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : ""
+}
+
+/** Decode HTML entities. Some ATS APIs (confirmed live: Greenhouse) return
+ * description content with literal HTML-escaped tags (&lt;p&gt; rather than
+ * <p>) — decoding before tag-stripping handles that; it is also a safe
+ * no-op on already-raw HTML with no entities to decode. */
+export function decodeHtmlEntities(text: string): string {
+  return text
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&apos;/g, "'")
+    .replace(/&#(\d+);/g, (_, dec) => numericEntity(parseInt(dec, 10)))
+    .replace(/&#[xX]([0-9a-fA-F]+);/g, (_, hex) => numericEntity(parseInt(hex, 16)))
+    .replace(/&nbsp;/g, " ")
+}
+
 /** Strip a trailing .wdN shard suffix, e.g. "acme.wd5" -> "acme". Falls
  * back to the input unchanged when the suffix isn't present. */
 export function bareTenant(tenant: string): string {
