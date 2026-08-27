@@ -1,0 +1,47 @@
+# Greenhouse Job Board API — reference
+
+Public, unauthenticated JSON API. No rate-limit documentation published;
+this adapter backs off on 429/5xx like every other CLI in this repo.
+
+## Search (list a company's open postings)
+
+    GET https://boards-api.greenhouse.io/v1/boards/{board_token}/jobs?content=true
+
+`{board_token}` is the slug in the company's `boards.greenhouse.io/<token>`
+URL. `content=true` includes each job's HTML description inline (needed so
+`detail` doesn't require a second request per job).
+
+Response:
+
+```json
+{
+  "jobs": [
+    {
+      "id": 123456,
+      "title": "Software Engineer",
+      "updated_at": "2026-08-01T12:00:00-04:00",
+      "location": { "name": "Remote" },
+      "absolute_url": "https://boards.greenhouse.io/acme/jobs/123456",
+      "content": "<p>...</p>"
+    }
+  ],
+  "meta": { "total": 1 }
+}
+```
+
+## Detail (single posting)
+
+    GET https://boards-api.greenhouse.io/v1/boards/{board_token}/jobs/{job_id}?questions=true
+
+Returns one job object in the same shape as an item in `jobs[]` above.
+
+## Quirks
+
+- No field carries the company's display name — the adapter takes it via
+  `--company-name` instead of trying to derive it from the response.
+- `updated_at` is the last-modified date, not the original posting date;
+  Greenhouse's public API does not expose a separate "posted" date. Used as
+  `date` anyway since it is the closest available signal, truncated to
+  `YYYY-MM-DD`.
+- A `board_token` with zero postings returns `{"jobs": [], "meta": {"total": 0}}`,
+  not a 404 — treat an empty array as a valid, successful result.
