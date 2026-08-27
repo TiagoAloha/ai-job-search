@@ -1,7 +1,8 @@
 // Data source: a Workday tenant's public CXS API. No authentication
 // required. See ../api-reference.md for the endpoint shapes, the tenant/
-// site identification rules, and the documented quirks (no absolute date,
-// no plain numeric id).
+// site identification rules, and the documented quirks (search has no
+// absolute date, no plain numeric id; detail's response is nested under
+// jobPostingInfo and does carry an absolute date).
 
 function numericEntity(cp: number): string {
   return cp >= 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : ""
@@ -13,7 +14,6 @@ function numericEntity(cp: number): string {
  * no-op on already-raw HTML with no entities to decode. */
 export function decodeHtmlEntities(text: string): string {
   return text
-    .replace(/&amp;/g, "&")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
@@ -22,6 +22,7 @@ export function decodeHtmlEntities(text: string): string {
     .replace(/&#(\d+);/g, (_, dec) => numericEntity(parseInt(dec, 10)))
     .replace(/&#[xX]([0-9a-fA-F]+);/g, (_, hex) => numericEntity(parseInt(hex, 16)))
     .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
 }
 
 /** Strip a trailing .wdN shard suffix, e.g. "acme.wd5" -> "acme". Falls
@@ -31,15 +32,30 @@ export function bareTenant(tenant: string): string {
   return m ? m[1] : tenant
 }
 
+/** Validate --tenant before it's interpolated into a URL hostname. Allows
+ * a bare tenant slug or one with a trailing .wdN shard suffix (e.g. "acme"
+ * or "acme.wd5") — the same shape bareTenant() already expects. Rejecting
+ * anything else here (rather than encodeURIComponent-ing it, which the
+ * other three adapters do for their token/site/board values) prevents a
+ * crafted --tenant from redirecting requests to an arbitrary host. */
+export function assertValidTenant(tenant: string): void {
+  if (!/^[a-z0-9-]+(\.wd\d+)?$/i.test(tenant)) {
+    throw new Error(`invalid --tenant "${tenant}" - expected a host prefix like "acme" or "acme.wd5"`)
+  }
+}
+
 export function jobsUrl(tenant: string, site: string): string {
+  assertValidTenant(tenant)
   return `https://${tenant}.myworkdayjobs.com/wday/cxs/${bareTenant(tenant)}/${encodeURIComponent(site)}/jobs`
 }
 
 export function jobDetailUrl(tenant: string, site: string, externalPath: string): string {
+  assertValidTenant(tenant)
   return `https://${tenant}.myworkdayjobs.com/wday/cxs/${bareTenant(tenant)}/${encodeURIComponent(site)}${externalPath}`
 }
 
 export function postingPageUrl(tenant: string, site: string, externalPath: string): string {
+  assertValidTenant(tenant)
   return `https://${tenant}.myworkdayjobs.com/en-US/${site}${externalPath}`
 }
 
@@ -109,5 +125,38 @@ export function toPosting(job: WorkdayJobPosting, tenant: string, site: string, 
     location: job.locationsText ?? null,
     date: null, // Workday exposes only relative text ("Posted 3 Days Ago") - see api-reference.md
     url: postingPageUrl(tenant, site, job.externalPath),
+  }
+}
+
+/** Shape of the detail endpoint's response - NOT the same shape as a
+ * search-list WorkdayJobPosting. Every field the adapter reads lives
+ * nested under jobPostingInfo (confirmed against a live tenant). */
+export interface WorkdayJobPostingInfo {
+  jobReqId: string
+  title: string
+  jobDescription: string | null
+  location: string | null
+  postedOn: string | null
+  startDate: string | null
+  externalUrl: string
+}
+
+export interface WorkdayJobDetailResponse {
+  jobPostingInfo: WorkdayJobPostingInfo
+}
+
+/** Unlike search's toPosting, the detail path DOES have a genuine absolute
+ * date (startDate) and a real absolute URL (externalUrl) - use them rather
+ * than nulling/reconstructing. jobReqId (not externalPath) is the correct,
+ * stable id here. */
+export function toDetailPosting(detail: WorkdayJobDetailResponse, companyName: string): Posting {
+  const info = detail.jobPostingInfo
+  return {
+    id: info.jobReqId,
+    title: info.title,
+    company: companyName,
+    location: info.location ?? null,
+    date: info.startDate ?? null,
+    url: info.externalUrl,
   }
 }

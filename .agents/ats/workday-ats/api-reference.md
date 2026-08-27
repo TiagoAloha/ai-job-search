@@ -48,15 +48,45 @@ A company's Workday careers URL looks like:
 
     GET https://{tenant}.myworkdayjobs.com/wday/cxs/{bare_tenant}/{site}{externalPath}
 
-Returns a richer object for the one posting, including a `jobDescription`
-HTML field.
+Returns a richer object for the one posting - but **not** in the flat
+`WorkdayJobPosting` shape search returns. Every field the adapter reads is
+nested one level down, under a `jobPostingInfo` key (confirmed live
+against `nvidia.wd5.myworkdayjobs.com`):
+
+```json
+{
+  "jobPostingInfo": {
+    "title": "Software Engineer",
+    "jobDescription": "<p>...</p>",
+    "location": "Remote",
+    "postedOn": "Posted 3 Days Ago",
+    "startDate": "2026-08-27",
+    "jobReqId": "R-12345",
+    "externalUrl": "https://acme.wd5.myworkdayjobs.com/External/job/Remote/Software-Engineer_R-12345"
+  },
+  "hiringOrganization": { "name": "Acme Corp", "url": "" },
+  "similarJobs": []
+}
+```
+
+The adapter maps `jobReqId` → `id` (the correct, stable id here - **not**
+`externalPath`, which is only the request key, not part of this response),
+`title` → `title`, `location` → `location`, `externalUrl` → `url` (a real
+absolute URL, used as-is rather than reconstructed), and `startDate` →
+`date` (see Quirks below - this one genuinely is an absolute date).
+`jobDescription` is HTML, decoded and tag-stripped the same way as the
+other adapters.
 
 ## Quirks
 
-- **No absolute posting date.** `postedOn` is relative text ("Posted Today",
-  "Posted 3 Days Ago") — the adapter maps `date` to `null` rather than
-  guess-parsing a relative string into a real date, per the portal-skill
-  contract's "missing values are null, never omitted" rule.
+- **No absolute posting date on search, but detail has one.** Search's
+  `postedOn` is relative text only ("Posted Today", "Posted 3 Days Ago"),
+  so `search` maps `date` to `null` rather than guess-parsing a relative
+  string into a real date, per the portal-skill contract's "missing values
+  are null, never omitted" rule. `detail`'s response is different: its
+  `jobPostingInfo.startDate` **is** a genuine absolute date
+  (`"2026-08-27"`), so `detail` maps it straight to `date` instead of
+  nulling it.
 - **No numeric/opaque id field.** `bulletFields[0]` is normally the
   requisition ID (e.g. `"R-12345"`) and is used as `id`; if a posting has an
   empty `bulletFields`, `externalPath` itself is used as `id` instead (it is

@@ -196,7 +196,7 @@ jobs:
       - id: list
         run: |
           tools=$(find .agents/skills .agents/ats -mindepth 3 -maxdepth 3 -path '*/cli/package.json' 2>/dev/null \
-            | xargs -n1 dirname | sort | jq -R . | jq -cs .)
+            | xargs -r -n1 dirname | sort | jq -R . | jq -cs .)
           echo "Discovered CLIs: $tools"
           echo "tools=$tools" >> "$GITHUB_OUTPUT"
 

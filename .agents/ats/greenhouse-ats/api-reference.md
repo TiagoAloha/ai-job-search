@@ -5,11 +5,14 @@ this adapter backs off on 429/5xx like every other CLI in this repo.
 
 ## Search (list a company's open postings)
 
-    GET https://boards-api.greenhouse.io/v1/boards/{board_token}/jobs?content=true
+    GET https://boards-api.greenhouse.io/v1/boards/{board_token}/jobs
 
 `{board_token}` is the slug in the company's `boards.greenhouse.io/<token>`
-URL. `content=true` includes each job's HTML description inline (needed so
-`detail` doesn't require a second request per job).
+URL. Search does not request `content=true` — `search` only reads
+`id`/`title`/`location`/`date`/`url` from each job, never the HTML
+description, and `detail` always makes its own separate request (via
+`jobUrl()`'s own `?questions=true`) regardless, so fetching content here
+would only waste bandwidth on boards with many postings.
 
 Response:
 
@@ -21,8 +24,7 @@ Response:
       "title": "Software Engineer",
       "updated_at": "2026-08-01T12:00:00-04:00",
       "location": { "name": "Remote" },
-      "absolute_url": "https://boards.greenhouse.io/acme/jobs/123456",
-      "content": "<p>...</p>"
+      "absolute_url": "https://boards.greenhouse.io/acme/jobs/123456"
     }
   ],
   "meta": { "total": 1 }

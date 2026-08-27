@@ -11,7 +11,6 @@ function numericEntity(cp: number): string {
  * no-op on already-raw HTML with no entities to decode. */
 export function decodeHtmlEntities(text: string): string {
   return text
-    .replace(/&amp;/g, "&")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
@@ -20,10 +19,11 @@ export function decodeHtmlEntities(text: string): string {
     .replace(/&#(\d+);/g, (_, dec) => numericEntity(parseInt(dec, 10)))
     .replace(/&#[xX]([0-9a-fA-F]+);/g, (_, hex) => numericEntity(parseInt(hex, 16)))
     .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
 }
 
 export function boardUrl(token: string): string {
-  return `https://boards-api.greenhouse.io/v1/boards/${encodeURIComponent(token)}/jobs?content=true`
+  return `https://boards-api.greenhouse.io/v1/boards/${encodeURIComponent(token)}/jobs`
 }
 
 export function jobUrl(token: string, id: string): string {

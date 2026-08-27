@@ -13,7 +13,7 @@ function renderTable(postings: Posting[]): string {
     const title = p.title.slice(0, 42).padEnd(42)
     const loc = (p.location || "—").slice(0, 24).padEnd(24)
     const date = p.date || "—"
-    return `${p.id.padEnd(11)} ${title} ${loc} ${date}`
+    return `${p.id.slice(0, 11).padEnd(11)} ${title} ${loc} ${date}`
   })
   const header = "ID".padEnd(11) + " " + "TITLE".padEnd(42) + " " + "LOCATION".padEnd(24) + " DATE"
   return [header, "-".repeat(header.length), ...rows].join("\n")

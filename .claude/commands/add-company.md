@@ -68,7 +68,14 @@ a bespoke recipe (Step 4) or stop here.
    domain. If zero results but the company clearly has open roles, the
    token/site guess from Step 2 is likely wrong - reconsider before giving up.
 3. Take one result's `id` and run `detail` the same way; verify a readable
-   description comes back.
+   description comes back. (Workday: `search`'s `id` is normally a bare
+   requisition code like `"R-12345"` (from `bulletFields[0]`), and
+   `workday-ats detail` rejects any id that doesn't start with `/` - if
+   that's what you have, re-derive the externalPath from that same
+   result's `url` field instead, e.g. strip the
+   `https://<tenant>.myworkdayjobs.com/en-US/<site>` prefix from `url` to
+   recover it, then pass that to `detail`. The other three ATSes' `id`
+   fields work directly with `detail` as-is.)
 4. On success, write (or create) `company_scraper/companies.json`:
    ```json
    {

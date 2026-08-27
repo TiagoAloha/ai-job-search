@@ -64,7 +64,7 @@ parallel (use the Agent tool where useful, same as `/scrape` Step 1b):
   recipe's documented field anchors to extract postings.
 
 Entries with `status` `"broken"` or `"no_ats_detected"` are skipped and
-listed in the Step 6 report, never retried silently.
+listed in the Step 5 report, never retried silently.
 
 If an adapter call exits non-zero, log the stderr error and continue with
 the remaining companies - one company's failure must not abort the run.
@@ -142,7 +142,7 @@ observed (no extra requests):
   (visible via its `"company:<name>"` tag in `seen_jobs.json`) and returns
   zero this run is suspect - the same source worked before.
 - **Verdict:** a suspect company is reported with a `health:` line in Step
-  6 and offered a `status: "broken"` flip in `companies.json` - only with
+  5 and offered a `status: "broken"` flip in `companies.json` - only with
   the user's confirmation, never automatically. A company whose whole ATS
   adapter (not just that one company) appears to be failing (multiple
   companies on the same adapter all degraded this run) is called out as

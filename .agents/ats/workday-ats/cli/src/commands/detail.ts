@@ -1,4 +1,4 @@
-import { decodeHtmlEntities, fetchJSON, jobDetailUrl, toPosting, writeError, type WorkdayJobPosting } from "../helpers.js"
+import { decodeHtmlEntities, fetchJSON, jobDetailUrl, toDetailPosting, writeError, type WorkdayJobDetailResponse } from "../helpers.js"
 
 export interface DetailOpts {
   id: string
@@ -6,10 +6,6 @@ export interface DetailOpts {
   site: string
   companyName: string
   format: "json" | "plain"
-}
-
-interface WorkdayJobDetail extends WorkdayJobPosting {
-  jobDescription?: string
 }
 
 export async function runDetail(opts: DetailOpts): Promise<number> {
@@ -28,14 +24,14 @@ export async function runDetail(opts: DetailOpts): Promise<number> {
       )
       return 1
     }
-    const job = await fetchJSON<WorkdayJobDetail>(jobDetailUrl(opts.tenant, opts.site, externalPath))
-    if (!job) {
+    const detail = await fetchJSON<WorkdayJobDetailResponse>(jobDetailUrl(opts.tenant, opts.site, externalPath))
+    if (!detail) {
       writeError(`no posting found for externalPath "${externalPath}" on tenant "${opts.tenant}"`, "NOT_FOUND")
       return 1
     }
-    const posting = toPosting(job, opts.tenant, opts.site, opts.companyName)
-    const description = job.jobDescription
-      ? decodeHtmlEntities(job.jobDescription).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()
+    const posting = toDetailPosting(detail, opts.companyName)
+    const description = detail.jobPostingInfo.jobDescription
+      ? decodeHtmlEntities(detail.jobPostingInfo.jobDescription).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()
       : null
 
     if (opts.format === "plain") {
