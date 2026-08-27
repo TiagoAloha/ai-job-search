@@ -1,0 +1,92 @@
+// Data source: a Workday tenant's public CXS API. No authentication
+// required. See ../api-reference.md for the endpoint shapes, the tenant/
+// site identification rules, and the documented quirks (no absolute date,
+// no plain numeric id).
+
+/** Strip a trailing .wdN shard suffix, e.g. "acme.wd5" -> "acme". Falls
+ * back to the input unchanged when the suffix isn't present. */
+export function bareTenant(tenant: string): string {
+  const m = tenant.match(/^([a-z0-9-]+)\.wd\d+$/i)
+  return m ? m[1] : tenant
+}
+
+export function jobsUrl(tenant: string, site: string): string {
+  return `https://${tenant}.myworkdayjobs.com/wday/cxs/${bareTenant(tenant)}/${encodeURIComponent(site)}/jobs`
+}
+
+export function jobDetailUrl(tenant: string, site: string, externalPath: string): string {
+  return `https://${tenant}.myworkdayjobs.com/wday/cxs/${bareTenant(tenant)}/${encodeURIComponent(site)}${externalPath}`
+}
+
+export function postingPageUrl(tenant: string, site: string, externalPath: string): string {
+  return `https://${tenant}.myworkdayjobs.com/en-US/${site}${externalPath}`
+}
+
+export function writeError(error: string, code: string): void {
+  process.stderr.write(JSON.stringify({ error, code }) + "\n")
+}
+
+const UA = "Mozilla/5.0 (compatible; workday-ats-cli/1.0)"
+
+interface FetchInit {
+  method?: "GET" | "POST"
+  body?: unknown
+}
+
+/** Fetch JSON with exponential backoff on 429/5xx. Returns null on a 404. */
+export async function fetchJSON<T>(url: string, init?: FetchInit): Promise<T | null> {
+  const maxRetries = 6
+  let delay = 500
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    const response = await fetch(url, {
+      method: init?.method ?? "GET",
+      headers: { "User-Agent": UA, Accept: "application/json", ...(init?.body ? { "Content-Type": "application/json" } : {}) },
+      body: init?.body ? JSON.stringify(init.body) : undefined,
+      signal: AbortSignal.timeout(15000),
+    })
+    if (response.status === 429 || response.status >= 500) {
+      if (attempt === maxRetries) throw new Error(`Request failed: ${response.status} ${response.statusText}`)
+      const jitter = Math.floor(Math.random() * 500)
+      await new Promise((r) => setTimeout(r, delay + jitter))
+      delay = Math.min(delay * 2, 8000)
+      continue
+    }
+    if (response.status === 404) return null
+    if (!response.ok) throw new Error(`Request failed: ${response.status} ${response.statusText}`)
+    return (await response.json()) as T
+  }
+  throw new Error("Request failed after max retries")
+}
+
+export interface WorkdayJobPosting {
+  title: string
+  externalPath: string
+  locationsText: string | null
+  postedOn: string | null
+  bulletFields: string[]
+}
+
+export interface WorkdayJobsResponse {
+  total: number
+  jobPostings: WorkdayJobPosting[]
+}
+
+export interface Posting {
+  id: string
+  title: string
+  company: string
+  location: string | null
+  date: string | null
+  url: string
+}
+
+export function toPosting(job: WorkdayJobPosting, tenant: string, site: string, companyName: string): Posting {
+  return {
+    id: job.bulletFields?.[0] || job.externalPath,
+    title: job.title,
+    company: companyName,
+    location: job.locationsText ?? null,
+    date: null, // Workday exposes only relative text ("Posted 3 Days Ago") - see api-reference.md
+    url: postingPageUrl(tenant, site, job.externalPath),
+  }
+}
